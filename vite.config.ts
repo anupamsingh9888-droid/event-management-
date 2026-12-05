@@ -36,8 +36,10 @@ react(),
     },
     server: {
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
-      port: parseInt(process.env.PORT || '8443'),
+      port: parseInt(process.env.PORT || '3000'),
       strictPort: true,
+      hmr: false,
+      ws: false,
       // Tool files are separate from application source and must not trigger preview updates.
       watch: {
         ignored: ['**/.figma/**'],
@@ -45,7 +47,7 @@ react(),
     },
     preview: {
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
-      port: parseInt(process.env.PORT || '8443'),
+      port: parseInt(process.env.PORT || '3000'),
     },
   }
 })
@@ -240,6 +242,7 @@ function figmaErrorOverlayReplay(): Plugin {
     name: 'figma-error-overlay-replay',
     apply: 'serve',
     configureServer(server) {
+      if (!server.ws) return
       let lastError: object | null = null
 
       const origSend = server.ws.send.bind(server.ws) as (...args: any[]) => void
@@ -292,7 +295,7 @@ function figmaMissedUpdateReload(): Plugin {
       server.watcher.on('all', () => {
         lastChangeAt = Date.now()
       })
-      server.ws.on(event, (data: unknown, client) => {
+      server.ws?.on(event, (data: unknown, client) => {
         const servedAt = (data as { servedAt?: unknown } | null)?.servedAt
         if (typeof servedAt === 'number' && lastChangeAt >= servedAt) {
           client.send({ type: 'full-reload', path: '*' })
@@ -374,7 +377,7 @@ function figmaReactRefreshBoundaryFallback(): Plugin {
     apply: 'serve',
     enforce: 'post',
     configureServer(server) {
-      sendFullReload = () => server.ws.send({ type: 'full-reload', path: '*' })
+      sendFullReload = () => server.ws?.send({ type: 'full-reload', path: '*' })
     },
     handleHotUpdate({ modules, server, timestamp }) {
       if (lostRefreshBoundaries.size === 0) return

@@ -1,0 +1,5 @@
+{
+  "name": "Eventify",
+  "description": "Full-stack MERN Event Management & Ticket Booking System with multi-role authentication, atomic seat booking, coupons, verified reviews, organizer analytics, and admin controls.",
+  "requestFramePermissions": []
+}
