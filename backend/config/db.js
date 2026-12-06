@@ -36,8 +36,12 @@ export async function connectDB() {
 
   mongoose.set('strictQuery', true)
   const uri = process.env.MONGODB_URI?.trim()
+  const isStrict = process.env.NODE_ENV === 'production' || process.env.MONGODB_STRICT === 'true'
 
   if (!uri) {
+    if (isStrict) {
+      throw new Error('MONGODB_URI is required in production (or when MONGODB_STRICT=true).')
+    }
     return connectMemoryDB('MONGODB_URI not set')
   }
 
@@ -52,9 +56,6 @@ export async function connectDB() {
     console.log(`[Eventify DB] Connected to MongoDB host: ${conn.connection.host}`)
     return conn.connection
   } catch (err) {
-    if (process.env.MONGODB_STRICT === 'true') {
-      throw err
-    }
     try {
       await mongoose.disconnect()
     } catch {
@@ -62,10 +63,13 @@ export async function connectDB() {
     }
     const rawMsg = err instanceof Error ? err.message : 'Connection failed'
     const safeSummary = rawMsg.includes('whitelist') || rawMsg.includes('IP')
-      ? 'Atlas IP access list blocked this preview container IP (allow 0.0.0.0/0 in MongoDB Atlas Network Access)'
+      ? 'Atlas IP access list blocked this container IP (allow 0.0.0.0/0 in MongoDB Atlas Network Access)'
       : rawMsg.includes('auth') || rawMsg.includes('Authentication')
         ? 'MongoDB authentication failed (verify username/password in MONGODB_URI)'
-        : 'Configured MONGODB_URI unreachable from preview environment'
+        : 'Configured MONGODB_URI is unreachable'
+    if (isStrict) {
+      throw new Error(`MongoDB connection failed: ${safeSummary}`)
+    }
     console.warn(`[Eventify DB] ${safeSummary}; falling back to in-memory MongoDB.`)
     return connectMemoryDB(safeSummary)
   }

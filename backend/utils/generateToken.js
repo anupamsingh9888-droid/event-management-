@@ -5,7 +5,12 @@ const EPHEMERAL_FALLBACK_SECRET = crypto.randomBytes(32).toString('hex')
 export const AUTH_COOKIE_NAME = 'eventify_token'
 
 export function getJwtSecret() {
-  return process.env.JWT_SECRET?.trim() || EPHEMERAL_FALLBACK_SECRET
+  const configured = process.env.JWT_SECRET?.trim()
+  if (configured) return configured
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET environment variable is required in production.')
+  }
+  return EPHEMERAL_FALLBACK_SECRET
 }
 
 export function generateToken(user) {

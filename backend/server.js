@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 dotenv.config({ path: path.resolve(__dirname, '.env'), override: false })
 dotenv.config({ path: path.resolve(__dirname, '../.env'), override: false })
 
-const PORT = parseInt(process.env.BACKEND_PORT || process.env.PORT || '5000', 10)
+const PORT = parseInt(process.env.PORT || '8000', 10)
 
 async function startServer() {
   validateEnvironment()
